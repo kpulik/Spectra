@@ -15,11 +15,13 @@ Spectra is a Mac system monitor for figuring out what changed when your Mac slow
 
 Build with Xcode 26 or later. Spectra targets macOS 14 and later. The on-device assistant requires Apple Intelligence on macOS 26 or later.
 
+Review [`Scripts/build-app.sh`](Scripts/build-app.sh), then run this from the project folder:
+
 ```bash
-./run.sh
+bash Scripts/build-app.sh release
 ```
 
-The script builds and opens Spectra.
+This uses Xcode to compile Spectra, writes `build/Spectra.app`, and signs it locally. It does not need administrator access or change macOS security settings. The script does not launch the app. When you're ready, open `build/Spectra.app` from Finder.
 
 ## Privacy
 
