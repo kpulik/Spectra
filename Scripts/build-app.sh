@@ -95,6 +95,7 @@ PLIST
 if [[ -n "$SCRATCH" ]]; then
   mkdir -p "$APP/Contents/Frameworks"
   ditto "$SCRATCH/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
+  cp "$SCRATCH/LICENSE" "$APP/Contents/Resources/Sparkle-LICENSE.txt"
   plist="$APP/Contents/Info.plist"
   plutil -insert SUFeedURL -string "$FEED" "$plist"
   plutil -insert SUPublicEDKey -string "$PUBLIC_KEY" "$plist"
