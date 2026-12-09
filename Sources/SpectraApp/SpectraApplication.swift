@@ -2,6 +2,9 @@ import AppKit
 import Darwin
 import SwiftUI
 import SpectraCore
+#if SPECTRA_SPARKLE
+import Sparkle
+#endif
 
 struct SpectraApplication: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
@@ -40,6 +43,13 @@ struct SpectraApplication: App {
 
     @CommandsBuilder
     private var commands: some Commands {
+        #if SPECTRA_SPARKLE
+        CommandGroup(after: .appInfo) {
+            Button("Check for Updates…") {
+                delegate.checkForUpdates()
+            }
+        }
+        #endif
         CommandGroup(after: .toolbar) {
             Button(model.isPaused ? "Resume Sampling" : "Pause Sampling") {
                 model.isPaused.toggle()
@@ -74,6 +84,17 @@ struct SpectraApplication: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Set from `SpectraApplication.init` before the delegate is created.
     nonisolated(unsafe) static var sharedModel: AppModel?
+
+    #if SPECTRA_SPARKLE
+    private lazy var updaterController = SPUStandardUpdaterController(
+        startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil
+    )
+
+    func checkForUpdates() {
+        guard updaterController.updater.canCheckForUpdates else { return }
+        updaterController.checkForUpdates(nil)
+    }
+    #endif
 
     private var statusItem: StatusItemController?
     private var overlay: OverlayController?
