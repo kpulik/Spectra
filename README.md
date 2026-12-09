@@ -2,6 +2,8 @@
 
 Investigate what changed on your Mac, from the first spike to the process behind it. Spectra is a native SwiftUI and AppKit system monitor with a full dashboard, a configurable menu bar, and a floating desktop overlay.
 
+![Spectra dashboard with example metrics, charts, and top processes](docs/images/dashboard.png)
+
 ## What you can do
 
 - **Spot a change.** Watch CPU, memory, GPU, disk, network, energy, and available sensors from the dashboard, menu bar, or click-through overlay.
@@ -28,14 +30,5 @@ Restricted or unsupported values are labeled, not reported as zero. Some root-ow
 ## Data and privacy
 
 Monitoring is local. External assistant requests are optional and contain the reviewed question and bounded telemetry. API keys are stored in macOS Keychain. Process exports preview what will be saved and redact identifying details by default.
-
-## Screenshots
-
-Images are cropped from the real SwiftUI/AppKit views using synthetic example data. No live telemetry is shown and no assistant request was sent.
-
-<p>
-  <img src="docs/images/process-inspector.png" alt="Process inspector with example CPU, memory, disk, network, and energy values" width="320">
-  <img src="docs/images/assistant-review.png" alt="External assistant approval panel with an example endpoint and request body disclosure" width="360">
-</p>
 
 [Competitive priorities](docs/competitive-priorities.md)
