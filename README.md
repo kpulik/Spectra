@@ -1,34 +1,26 @@
 # Spectra
 
-Investigate what changed on your Mac, from the first spike to the process behind it. Spectra is a native SwiftUI and AppKit system monitor with a full dashboard, a configurable menu bar, and a floating desktop overlay.
+Spectra is a Mac system monitor for figuring out what changed when your Mac slows down. Track performance in the dashboard, glance at it in the menu bar, or pin a floating overlay to your desktop.
 
 ![Spectra dashboard with example metrics, charts, and top processes](docs/images/dashboard.png)
 
 ## What you can do
 
-- **Spot a change.** Watch CPU, memory, GPU, disk, network, energy, and available sensors from the dashboard, menu bar, or click-through overlay.
-- **Investigate it.** Filter or inspect the process tree, compare saved snapshots, and use the timeline and learned per-process baselines to see what was unusual. Correlation is not proof of cause.
-- **Act deliberately.** Safe Mode explains destructive actions before confirmation. Spectra checks both the PID and the process start time again before sending a signal.
-- **Ask for an explanation.** The optional read-only assistant uses Apple Intelligence when available. OpenAI, Anthropic, and compatible endpoints can be configured separately. For each external request, the app shows the endpoint and payload for review before sending. The assistant cannot control processes, change settings, use the shell, or read arbitrary files.
+- **Watch performance.** Track CPU, memory, GPU, disk, network, and energy in one place.
+- **Investigate a slowdown.** Inspect the process tree, review the timeline, and compare saved snapshots to see what changed.
+- **Manage processes.** Use Safe Mode to review an action before sending a signal to a process.
+- **Ask about your metrics.** Use the optional assistant with Apple Intelligence or connect a provider of your choice.
 
 ## Run from source
 
-Use Xcode 26 or newer to compile against the Foundation Models SDK. The app targets macOS 14 or later; Apple Intelligence requires macOS 26 or later and an available on-device model. The build has been verified on Apple Silicon with Xcode 26.6; that is not a compatibility claim for every Mac or OS version.
+Build with Xcode 26 or later. Spectra targets macOS 14 and later. The on-device assistant requires Apple Intelligence on macOS 26 or later.
 
 ```bash
-./run.sh           # build and launch build/Spectra.app
-./run.sh test      # Swift package tests
-./run.sh selftest  # sample and check invariants on this Mac
+./run.sh
 ```
 
-The source build is ad-hoc signed where possible, not Developer ID signed or notarized. No distributable release is offered here.
+The script builds and opens Spectra.
 
-## What the numbers mean
+## Privacy
 
-Restricted or unsupported values are labeled, not reported as zero. Some root-owned process data is unavailable to third-party apps, and GPU, sensor, and power coverage depends on hardware and macOS. Per-process network sampling is opt-in and runs macOS's `nettop` helper. Spectra's process energy score is its own heuristic, not Apple's Energy Impact. Estimated per-process watts are not direct process measurements.
-
-## Data and privacy
-
-Monitoring is local. External assistant requests are optional and contain the reviewed question and bounded telemetry. API keys are stored in macOS Keychain. Process exports preview what will be saved and redact identifying details by default.
-
-[Competitive priorities](docs/competitive-priorities.md)
+Monitoring stays on your Mac. If you use an external assistant, Spectra shows you what will be sent before you approve the request. Exports hide identifying details by default.
