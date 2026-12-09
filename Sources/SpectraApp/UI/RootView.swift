@@ -113,7 +113,14 @@ struct RootView: View {
     }
 
     private func row(_ item: SidebarItem) -> some View {
-        Label(item.title, systemImage: item.symbol).tag(item)
+        Label {
+            Text(item.title)
+        } icon: {
+            Image(systemName: item.symbol)
+                .symbolRenderingMode(.monochrome)
+                .foregroundStyle(Color.primary)
+        }
+        .tag(item)
     }
 
     @ToolbarContentBuilder

@@ -105,7 +105,7 @@ struct ProcessListView: View {
                         }
                         Image(systemName: row.snapshot.isApplication ? "app" : "gearshape")
                             .font(.system(size: 10))
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                         Text(row.name)
                             .font(Theme.tableValue)
                             .lineLimit(1)

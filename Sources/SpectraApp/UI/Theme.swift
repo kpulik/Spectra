@@ -104,7 +104,7 @@ struct InfoTip: View {
         } label: {
             Image(systemName: "info.circle")
                 .font(.system(size: 10))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("About \(title)")
