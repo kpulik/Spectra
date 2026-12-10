@@ -80,7 +80,7 @@ final class AppModel {
     init(preferences: PreferencesStore, chatGPTSubscription: ChatGPTSubscription? = nil) {
         self.preferences = preferences
         let subscription = chatGPTSubscription ?? ChatGPTSubscription()
-        chatGPTSubscription = subscription
+        self.chatGPTSubscription = subscription
         assistant = SpectraAssistant(subscription: subscription)
         observeSleepWake()
         refreshAssistant()
