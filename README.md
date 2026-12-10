@@ -11,18 +11,26 @@ Spectra is a Mac system monitor for figuring out what changed when your Mac slow
 - **Manage processes.** Use Safe Mode to review an action before sending a signal to a process.
 - **Ask about your metrics.** Use the optional assistant with Apple Intelligence or connect a provider of your choice.
 
-## Run from source
+## Build on your Mac
 
-Build with Xcode 26 or later. Spectra targets macOS 14 and later. The on-device assistant requires Apple Intelligence on macOS 26 or later.
+Use Xcode 26 or later. Spectra targets macOS 14 and later. The hosted updater currently supports Apple silicon Macs. The on-device assistant needs Apple Intelligence on macOS 26 or later.
 
-Review [`Scripts/build-app.sh`](Scripts/build-app.sh), then run this from the project folder:
+From the project folder, review and run:
 
 ```bash
-bash Scripts/build-app.sh release
+bash Scripts/build-with-updates.sh
 ```
 
-This uses Xcode to compile Spectra, writes `build/Spectra.app`, and signs it locally. It does not need administrator access or change macOS security settings. The script does not launch the app. When you're ready, open `build/Spectra.app` from Finder.
+The script shows the Sparkle download, the update feed, and the app path. Type `BUILD` to compile and locally sign the app. It does not launch Spectra or change macOS security settings. When it finishes, open `build/Spectra.app` in Finder.
+
+For newer versions, choose **Spectra → Check for Updates…**. The app shows the proposed update and asks before installing it. You don't need to rebuild it yourself.
+
+To build without an updater, run `bash Scripts/build-app.sh release` instead.
 
 ## Privacy
 
 Monitoring stays on your Mac. If you use an external assistant, Spectra shows you what will be sent before you approve the request. Exports hide identifying details by default.
+
+## License
+
+[MIT](LICENSE). Sparkle is distributed with its own notices.
