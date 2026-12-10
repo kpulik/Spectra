@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?><!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+  <channel>
+    <title>Spectra</title>
+    <item>
+      <title>Spectra 0.1.1</title>
+      <sparkle:version>3</sparkle:version>
+      <sparkle:shortVersionString>0.1.1</sparkle:shortVersionString>
+      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+      <sparkle:minimumSystemVersion>14.0.0</sparkle:minimumSystemVersion>
+      <enclosure url="https://raw.githubusercontent.com/kpulik/Spectra/refs/heads/updates/Spectra-0.1.1-3.zip" length="2683163" type="application/octet-stream" sparkle:edSignature="uxl8bI0WTxAklN2U1W1MOfDs6PPAIUTHb42/eMGummK+DCOE+0Hlu3GSie7g2CSeuKUN3ncq0uSunGcWkTCiBQ=="></enclosure>
+    </item>
+  </channel>
+</rss><!-- sparkle-signatures:
+edSignature: K9oWHytY4twVPQqAjdGc73JzOk/TXPKESXr1PMvH6arhvuctliA9Az1u1+yuzsxQ/m874HbtJk7aOFuaTrQsBA==
+length: 1038
+-->
