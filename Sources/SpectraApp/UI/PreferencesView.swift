@@ -4,12 +4,13 @@ import SpectraCore
 /// Settings (AGENTS.md section 65).
 struct PreferencesView: View {
     @Environment(AppModel.self) private var model
+    var checkForUpdates: (() -> Void)? = nil
 
     var body: some View {
         @Bindable var navigation = model.navigation
 
         TabView(selection: $navigation.settingsSelection) {
-            GeneralSettings()
+            GeneralSettings(checkForUpdates: checkForUpdates)
                 .tabItem { Label("General", systemImage: "gearshape") }
                 .tag(SettingsTab.general)
             AppearanceSettings()
@@ -173,11 +174,23 @@ private struct AssistantProviderSettingsView: View {
 private struct GeneralSettings: View {
     @Environment(AppModel.self) private var model
     @State private var launchError: String?
+    let checkForUpdates: (() -> Void)?
 
     var body: some View {
         @Bindable var preferences = model.preferences
 
         Form {
+            Section("Software Updates") {
+                if let checkForUpdates {
+                    Button("Check for Updates…", action: checkForUpdates)
+                        .accessibilityIdentifier("software-updates-check")
+                } else {
+                    Text("Updates aren’t enabled in this build. To enable them, use the build-with-updates script.")
+                        .font(Theme.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
             Section {
                 Picker("System sampling", selection: $preferences.values.pollingPreset) {
                     ForEach(PollingPreset.allCases) { Text($0.displayName).tag($0) }

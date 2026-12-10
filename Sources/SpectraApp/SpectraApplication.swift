@@ -37,8 +37,16 @@ struct SpectraApplication: App {
         .commands { commands }
 
         Settings {
-            PreferencesView().environment(model)
+            PreferencesView(checkForUpdates: updateAction).environment(model)
         }
+    }
+
+    private var updateAction: (() -> Void)? {
+        #if SPECTRA_SPARKLE
+        { delegate.checkForUpdates() }
+        #else
+        nil
+        #endif
     }
 
     @CommandsBuilder

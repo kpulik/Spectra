@@ -23,7 +23,7 @@ bash Scripts/build-with-updates.sh
 
 The script shows the Sparkle download, the update feed, and the app path. Type `BUILD` to compile and locally sign the app. It does not launch Spectra or change macOS security settings. When it finishes, open `build/Spectra.app` in Finder.
 
-For newer versions, choose **Spectra → Check for Updates…**. The app shows the proposed update and asks before installing it. You don't need to rebuild it yourself.
+For newer versions, choose **Check for Updates…** in the Spectra menu or under **Settings → General → Software Updates**. The app shows the proposed update and asks before installing it. You don't need to rebuild it yourself.
 
 To build without an updater, run `bash Scripts/build-app.sh release` instead.
 

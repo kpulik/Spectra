@@ -148,10 +148,16 @@ struct AssistantSidebarView: View {
 
     private func messageView(_ message: AssistantMessage) -> some View {
         VStack(alignment: message.role == .user ? .trailing : .leading, spacing: 7) {
-            Text(message.text)
-                .font(.callout)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
+            Group {
+                if message.role == .assistant {
+                    AssistantMarkdownView(source: message.text)
+                } else {
+                    Text(verbatim: message.text)
+                        .font(.callout)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
                 .padding(9)
                 .background(
                     message.role == .user
