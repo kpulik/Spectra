@@ -3,14 +3,15 @@ import Observation
 import Security
 
 enum AssistantProvider: String, Codable, CaseIterable, Identifiable {
-    case appleIntelligence, openAI, anthropic, openAICompatible, anthropicCompatible
+    case appleIntelligence, chatGPTSubscription, openAI, anthropic, openAICompatible, anthropicCompatible
 
     var id: String { rawValue }
 
     var displayName: String {
         switch self {
         case .appleIntelligence: "Apple Intelligence"
-        case .openAI: "OpenAI"
+        case .chatGPTSubscription: "ChatGPT subscription"
+        case .openAI: "OpenAI API"
         case .anthropic: "Anthropic"
         case .openAICompatible: "OpenAI-compatible"
         case .anthropicCompatible: "Anthropic-compatible"
@@ -20,13 +21,13 @@ enum AssistantProvider: String, Codable, CaseIterable, Identifiable {
     var defaultBaseURL: String {
         switch self {
         case .appleIntelligence: ""
-        case .openAI: "https://api.openai.com/v1"
+        case .openAI, .chatGPTSubscription: "https://api.openai.com/v1"
         case .anthropic: "https://api.anthropic.com/v1"
         case .openAICompatible, .anthropicCompatible: ""
         }
     }
 
-    var requiresAPIKey: Bool { self != .appleIntelligence }
+    var requiresAPIKey: Bool { self != .appleIntelligence && self != .chatGPTSubscription }
 
     var requiresCustomBaseURL: Bool {
         self == .openAICompatible || self == .anthropicCompatible
@@ -101,6 +102,7 @@ enum AssistantKeychain {
         if status == errSecItemNotFound {
             var add = query
             add[kSecValueData as String] = data
+            add[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
             let addStatus = SecItemAdd(add as CFDictionary, nil)
             guard addStatus == errSecSuccess else { throw KeychainError.status(addStatus) }
         } else if status != errSecSuccess {

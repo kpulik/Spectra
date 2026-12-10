@@ -89,6 +89,10 @@ private struct AssistantProviderSettingsView: View {
                 }
             }
 
+            if provider == .chatGPTSubscription {
+                ChatGPTSubscriptionSettingsView()
+            }
+
             Section {
                 Text("Spectra AI only explains and offers navigation. Spectra itself can quit, force quit, or signal processes through the separate confirmation flow.")
                     .font(Theme.caption)
@@ -107,6 +111,9 @@ private struct AssistantProviderSettingsView: View {
             loadKey(for: provider)
         }
         .onChange(of: settings.values.provider) { _, newProvider in
+            if newProvider == .chatGPTSubscription {
+                settings.values.model = model.chatGPTSubscription.selected?.model ?? ""
+            }
             if !newProvider.requiresCustomBaseURL {
                 settings.values.baseURL = ""
             } else if settings.values.baseURL.isEmpty {
@@ -150,7 +157,7 @@ private struct AssistantProviderSettingsView: View {
         case .anthropic: "Anthropic API"
         case .openAICompatible: "OpenAI-compatible API"
         case .anthropicCompatible: "Anthropic-compatible API"
-        case .appleIntelligence: ""
+        case .appleIntelligence, .chatGPTSubscription: ""
         }
     }
 
@@ -164,7 +171,7 @@ private struct AssistantProviderSettingsView: View {
             "Works with Chat Completions-compatible providers, including self-hosted or local servers."
         case .anthropicCompatible:
             "Works with Anthropic Messages-compatible providers, including self-hosted or local servers."
-        case .appleIntelligence:
+        case .appleIntelligence, .chatGPTSubscription:
             ""
         }
     }

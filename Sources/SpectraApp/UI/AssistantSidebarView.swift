@@ -50,6 +50,13 @@ struct AssistantSidebarView: View {
             Label(assistant.providerTitle, systemImage: "lock.shield")
                 .font(Theme.caption)
                 .foregroundStyle(.secondary)
+            if model.assistantSettings.values.provider == .chatGPTSubscription {
+                HStack {
+                    Text(model.chatGPTSubscription.canUsePlan ? "Using ChatGPT plan" : "ChatGPT plan not connected")
+                    Link("Manage usage", destination: ChatGPTSubscription.usageURL)
+                }
+                .font(Theme.caption)
+            }
             Text("The assistant only explains. Spectra's Quit, Force Quit, and signal controls remain available separately, with your confirmation.")
                 .font(Theme.caption)
                 .foregroundStyle(.tertiary)

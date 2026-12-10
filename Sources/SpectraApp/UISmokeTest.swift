@@ -14,7 +14,10 @@ enum UISmokeTest {
         _ = NSApplication.shared
         var failures: [String] = []
         let store = PreferencesStore(initialValues: Preferences(), persistChanges: false)
-        let model = AppModel(preferences: store)
+        let subscription = ChatGPTSubscription(load: { nil }, save: { _ in }, requestData: { _ in
+            throw ChatGPTAuthError.disconnected
+        })
+        let model = AppModel(preferences: store, chatGPTSubscription: subscription)
 
         // Measure each destination's own content, not RootView. A NavigationSplitView reports
         // the container's size for whatever it wraps, so measuring through RootView passes even
@@ -30,6 +33,13 @@ enum UISmokeTest {
             )
         }
         model.navigation.sidebarSelection = .overview
+        verifyRendering(
+            "ChatGPT subscription configuration",
+            Form { ChatGPTSubscriptionSettingsView() }.formStyle(.grouped).environment(model),
+            frame: CGSize(width: 560, height: 430),
+            failures: &failures,
+            verbose: verbose
+        )
         verifyRendering(
             "root shell",
             RootView().environment(model),

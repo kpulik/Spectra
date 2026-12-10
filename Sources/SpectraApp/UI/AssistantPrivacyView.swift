@@ -30,7 +30,7 @@ struct AssistantDataReview: View {
                 .frame(height: 220)
                 .background(Color.primary.opacity(0.03))
             }
-            Text("Captured \(preview.capturedAt.formatted(date: .omitted, time: .standard)). The API key is sent as an authentication header and is not displayed here. Each request requires approval; no tools or chat history are sent.")
+            Text("Captured \(preview.capturedAt.formatted(date: .omitted, time: .standard)). The authentication credential is sent as a header and is not displayed here. Each request requires approval; no tools or chat history are sent.")
                 .font(Theme.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
@@ -66,6 +66,8 @@ struct TrustCenterView: View {
                             "Uses Apple's on-device system model when available. Spectra sends no assistant request to an external provider in this mode. Monitoring and local help still work when the model is unavailable.")
                     section("External providers",
                             "Every request requires review of its exact endpoint and request body. Your question and bounded telemetry go directly to that endpoint, not a Spectra server. Process names, usernames, wake reasons, and recent events can be sensitive. The key is stored in macOS Keychain. Remote servers require HTTPS; HTTP is limited to loopback on this Mac. Redirects are refused. Response caching and cookies are disabled.")
+                    section("ChatGPT subscription",
+                            "Connects through OpenAI's browser sign-in and explicit ChatGPT plan permission. Spectra stores its own credentials in macOS Keychain and does not access your ChatGPT conversations. Eligible requests use your plan or credits. Sign-in and model discovery do not send telemetry. Each AI request still requires review. Manage usage and disconnect Spectra in ChatGPT usage settings.")
                     section("What stays on this Mac",
                             "Chat, timeline events, and snapshots are kept in memory for this session. Learned process baselines are saved in Application Support/Spectra/baselines.json, keyed by bundle ID or executable path; entries unseen for 30 days are pruned. Preferences and favourites are saved locally. Exported files remain where you chose to save them. Spectra has no analytics or account requirement.")
                     section("Permission requests",

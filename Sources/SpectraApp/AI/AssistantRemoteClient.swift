@@ -61,6 +61,7 @@ enum AssistantRemoteClient {
     }
 
     static func decode(_ data: Data, provider: AssistantProvider) throws -> String {
+        if provider == .chatGPTSubscription { return try ChatGPTPlanResponses.decodeStream(data) }
         guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw AssistantProviderError.invalidResponse
         }

@@ -1,4 +1,6 @@
 import XCTest
+import Observation
+import os
 @testable import SpectraApp
 @testable import SpectraCore
 
@@ -28,6 +30,50 @@ final class ProcessSamplingPolicyTests: XCTestCase {
             ),
             10
         )
+    }
+}
+
+@MainActor
+final class SamplingLifecycleTests: XCTestCase {
+    func testSafetyCacheLookupDoesNotInvalidateAnObservingView() async throws {
+        let model = AppModel(preferences: PreferencesStore(initialValues: Preferences(), persistChanges: false))
+        let snapshot = await MetricsSampler().sampleProcesses()
+        let process = try XCTUnwrap(snapshot.processes.first)
+        let invalidated = OSAllocatedUnfairLock(initialState: false)
+        withObservationTracking {
+            _ = model.assessment(for: process)
+        } onChange: {
+            invalidated.withLock { $0 = true }
+        }
+        _ = model.assessment(for: process)
+        XCTAssertFalse(invalidated.withLock { $0 }, "Cache lookups during view rendering must not schedule another render")
+    }
+
+    func testPauseFreezesBothSnapshotsAndResumeRestartsThem() async throws {
+        var preferences = Preferences()
+        preferences.pollingPreset = .ultraFast
+        preferences.processPollingPreset = .veryFast
+        preferences.perProcessNetworkEnabled = false
+        let model = AppModel(preferences: PreferencesStore(initialValues: preferences, persistChanges: false))
+        model.start()
+        defer { model.stop() }
+        let initialDeadline = Date().addingTimeInterval(10)
+        while model.system == nil || model.processes.processes.isEmpty {
+            guard Date() < initialDeadline else { return XCTFail("Initial live samples did not arrive") }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        model.isPaused = true
+        let systemTime = model.system?.timestamp
+        let processTime = model.processes.timestamp
+        try await Task.sleep(for: .milliseconds(650))
+        XCTAssertEqual(model.system?.timestamp, systemTime, "System sampling must stop while paused")
+        XCTAssertEqual(model.processes.timestamp, processTime, "Process sampling must stop while paused")
+        model.isPaused = false
+        let resumeDeadline = Date().addingTimeInterval(10)
+        while model.system?.timestamp == systemTime || model.processes.timestamp == processTime {
+            guard Date() < resumeDeadline else { return XCTFail("Live sampling did not resume") }
+            try await Task.sleep(for: .milliseconds(25))
+        }
     }
 }
 

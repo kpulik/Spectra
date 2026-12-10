@@ -4,6 +4,31 @@ import XCTest
 @testable import SpectraApp
 @testable import SpectraCore
 
+final class ChatGPTPlanResponsesTests: XCTestCase {
+    func testRequestUsesPlanContractAndKeepsTokenOutOfBody() throws {
+        let request = try ChatGPTPlanResponses.request(model: "test-model", accessToken: "secret-token", question: "Why?", context: "CPU 10%")
+        XCTAssertEqual(request.url?.absoluteString, "https://api.openai.com/v1/responses")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer secret-token")
+        let data = try XCTUnwrap(request.httpBody)
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(body["model"] as? String, "test-model")
+        XCTAssertEqual(body["store"] as? Bool, false)
+        XCTAssertEqual(body["stream"] as? Bool, true)
+        XCTAssertNotNil(body["instructions"])
+        XCTAssertNil(body["max_output_tokens"])
+        XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("secret-token"))
+    }
+
+    func testStreamRequiresCompletionAndRejectsFailure() throws {
+        let delta = "data: {\"type\":\"response.output_text.delta\",\"delta\":\"Hello\"}\n\n"
+        let completed = "data: {\"type\":\"response.completed\",\"response\":{\"status\":\"completed\"}}\n\n"
+        XCTAssertEqual(try ChatGPTPlanResponses.decodeStream(Data((delta + completed).utf8)), "Hello")
+        XCTAssertThrowsError(try ChatGPTPlanResponses.decodeStream(Data(delta.utf8)))
+        let failed = "data: {\"type\":\"response.failed\"}\n\n"
+        XCTAssertThrowsError(try ChatGPTPlanResponses.decodeStream(Data((delta + failed).utf8)))
+    }
+}
+
 final class AssistantNavigationRouterTests: XCTestCase {
     func testOfficialProvidersUseFixedBaseURLsAndCompatibleProvidersRequireOne() {
         XCTAssertEqual(AssistantProvider.openAI.defaultBaseURL, "https://api.openai.com/v1")

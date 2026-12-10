@@ -158,6 +158,7 @@ struct AssistantRequestPreview: Identifiable {
     let question: String
     let context: AssistantContextSnapshot
     let destination: AssistantDestination?
+    var subscriptionRevision: UUID? = nil
     let capturedAt = Date()
 
     var payloadText: String { String(decoding: request.httpBody ?? Data(), as: UTF8.self) }
@@ -181,6 +182,7 @@ final class SpectraAssistant {
     private var activeRequestID: UUID?
     private let keyLookup: (AssistantProvider) -> String?
     private let remoteSend: (URLRequest, AssistantProvider) async throws -> String
+    private let subscription: ChatGPTSubscription?
 
     var providerTitle: String {
         settings.provider == .appleIntelligence
@@ -194,9 +196,11 @@ final class SpectraAssistant {
     }
 
     init(keyLookup: @escaping (AssistantProvider) -> String? = AssistantKeychain.apiKey,
-         remoteSend: @escaping (URLRequest, AssistantProvider) async throws -> String = AssistantRemoteClient.send) {
+         remoteSend: @escaping (URLRequest, AssistantProvider) async throws -> String = AssistantRemoteClient.send,
+         subscription: ChatGPTSubscription? = nil) {
         self.keyLookup = keyLookup
         self.remoteSend = remoteSend
+        self.subscription = subscription
         refreshAvailability(settings: AssistantSettings())
     }
 
@@ -210,6 +214,15 @@ final class SpectraAssistant {
         service = nil
         if settings.provider == .appleIntelligence {
             refreshAppleIntelligenceAvailability()
+            return
+        }
+        if settings.provider == .chatGPTSubscription {
+            guard let subscription, subscription.canUsePlan else {
+                availability = .unavailable(ChatGPTAuthError.disconnected.localizedDescription)
+                return
+            }
+            availability = settings.model.isEmpty
+                ? .unavailable("Choose a ChatGPT model in Settings, Spectra AI.") : .available
             return
         }
         guard !settings.model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -268,6 +281,21 @@ final class SpectraAssistant {
             return
         }
         if settings.provider != .appleIntelligence {
+            if settings.provider == .chatGPTSubscription {
+                guard let subscription, subscription.canUsePlan else {
+                    errorMessage = ChatGPTAuthError.disconnected.localizedDescription
+                    return
+                }
+                do {
+                    // Authentication is obtained only after approval. The preview freezes
+                    // the endpoint and body, and binds that approval to this connection.
+                    let request = try ChatGPTPlanResponses.request(model: settings.model, accessToken: "pending-approval",
+                                                                   question: trimmed, context: context.text)
+                    pendingRequest = AssistantRequestPreview(settings: settings, request: request, question: trimmed,
+                        context: context, destination: destination, subscriptionRevision: subscription.revision)
+                } catch { errorMessage = error.localizedDescription }
+                return
+            }
             guard let key = keyLookup(settings.provider), !key.isEmpty else {
                 errorMessage = "The API key is no longer available. Save it in Settings, Spectra AI."
                 return
@@ -291,6 +319,24 @@ final class SpectraAssistant {
     func confirmPendingRequest() async {
         guard let pending = pendingRequest, pending.settings == settings, !isResponding else { return }
         pendingRequest = nil
+        if pending.settings.provider == .chatGPTSubscription {
+            guard let subscription, let id = subscription.selectedID,
+                  pending.subscriptionRevision == subscription.revision else {
+                errorMessage = "The ChatGPT connection changed. Review a new request before sending."
+                return
+            }
+            let revision = subscription.revision
+            let send = remoteSend
+            await respond(question: pending.question, context: pending.context, destination: pending.destination) {
+                let token = try await subscription.accessToken(for: id)
+                try Task.checkCancellation()
+                guard subscription.revision == revision else { throw ChatGPTAuthError.disconnected }
+                var request = pending.request
+                request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+                return try await send(request, .chatGPTSubscription)
+            }
+            return
+        }
         let send = remoteSend
         await respond(question: pending.question, context: pending.context, destination: pending.destination) {
             try await send(pending.request, pending.settings.provider)

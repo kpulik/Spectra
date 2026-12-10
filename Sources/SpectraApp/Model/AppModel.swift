@@ -40,7 +40,10 @@ final class AppModel {
     let trackedNetwork = MetricHistory(id: "process.network", fineCapacity: 360)
     let trackedEnergy = MetricHistory(id: "process.energy", fineCapacity: 360)
     var isPaused = false {
-        didSet { if !isPaused { restartSampling() } }
+        didSet {
+            guard isPaused != oldValue else { return }
+            restartSampling()
+        }
     }
     /// Editing is a temporary interaction mode, not a persisted preference. Reopening
     /// Spectra never leaves an always-on-top panel covered in edit controls.
@@ -52,11 +55,14 @@ final class AppModel {
     let preferences: PreferencesStore
     let assistantSettings = AssistantSettingsStore()
     let navigation = NavigationCoordinator()
-    let assistant = SpectraAssistant()
+    let chatGPTSubscription: ChatGPTSubscription
+    let assistant: SpectraAssistant
     let classifier = SafetyClassifier()
     let explanations = ExplanationDatabase()
     let control = ProcessControl()
-    private var safetyAssessmentCache = SafetyAssessmentCache()
+    // Cache fills are implementation details, not UI state. Observing the mutating
+    // lookup would invalidate the table while it is rendering and cause a layout loop.
+    @ObservationIgnored private var safetyAssessmentCache = SafetyAssessmentCache()
 
     private let sampler = MetricsSampler()
     private let selfCollector = SelfUsageCollector()
@@ -71,8 +77,11 @@ final class AppModel {
         effectiveProcessSamplingInterval > preferences.values.rates.processes
     }
 
-    init(preferences: PreferencesStore) {
+    init(preferences: PreferencesStore, chatGPTSubscription: ChatGPTSubscription? = nil) {
         self.preferences = preferences
+        let subscription = chatGPTSubscription ?? ChatGPTSubscription()
+        chatGPTSubscription = subscription
+        assistant = SpectraAssistant(subscription: subscription)
         observeSleepWake()
         refreshAssistant()
     }

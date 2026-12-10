@@ -242,6 +242,31 @@ final class ProcessControlSafetyTests: XCTestCase {
 
     private let control = ProcessControl()
 
+    func testDisposableProcessRejectsStaleIdentityThenAcceptsQuit() throws {
+        let child = Process()
+        child.executableURL = URL(fileURLWithPath: "/bin/sleep")
+        child.arguments = ["60"]
+        try child.run()
+        defer {
+            if child.isRunning { child.terminate() }
+            child.waitUntilExit()
+        }
+
+        let process = try XCTUnwrap(KernProc.one(pid: child.processIdentifier))
+        let identity = KernProc.identity(of: process)
+        let stale = ProcessIdentity(
+            pid: identity.pid, startTimeMicroseconds: identity.startTimeMicroseconds + 1
+        )
+        guard case .refusedIdentityChanged = control.send(.terminate, to: stale) else {
+            return XCTFail("A stale identity must not receive a signal")
+        }
+        XCTAssertTrue(child.isRunning)
+        XCTAssertEqual(control.send(.terminate, to: identity), .succeeded)
+        child.waitUntilExit()
+        XCTAssertTrue(control.hasExited(identity))
+        XCTAssertEqual(control.send(.terminate, to: identity), .refusedProcessGone)
+    }
+
     func testLivePIDOneRevalidatesAgainstTheRealKernel() {
         guard let launchd = KernProc.one(pid: 1) else {
             return XCTFail("could not read pid 1 from the kernel")
