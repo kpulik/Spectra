@@ -28,16 +28,23 @@ digest="$(shasum -a 256 < "$archive")"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/spectra-stage-tool.XXXXXX")"
 trap 'rm -rf "$scratch"' EXIT
 tar -xf "$archive" -C "$scratch"
-account=spectra-updates
-key="$("$scratch/bin/generate_keys" --account "$account" -p)"
+if [[ -n "${SPECTRA_SIGNING_KEY_FILE:-}" ]]; then
+  script_dir="$(cd "$(dirname "$0")" && pwd)"
+  key="$(xcrun swift "$script_dir/sparkle-public-key.swift" "$SPECTRA_SIGNING_KEY_FILE")"
+  key_options=(--ed-key-file "$SPECTRA_SIGNING_KEY_FILE")
+else
+  account=spectra-updates
+  key="$("$scratch/bin/generate_keys" --account "$account" -p)"
+  key_options=(--account "$account")
+fi
 [[ -n "$key" && "$key" == "$(value SUPublicEDKey)" ]] || fail "The project signing key does not match this app."
 asset="Spectra-$version-$number.zip"
 mkdir -p "$scratch/payload"
 ditto -c -k --sequesterRsrc --keepParent "$app" "$scratch/payload/$asset"
 length="$(stat -f %z "$scratch/payload/$asset")"
-signature="$("$scratch/bin/sign_update" --account "$account" -p "$scratch/payload/$asset")"
+signature="$("$scratch/bin/sign_update" "${key_options[@]}" -p "$scratch/payload/$asset")"
 [[ "$signature" =~ ^[A-Za-z0-9+/]{86}==$ ]] || fail "Unexpected update signature."
-"$scratch/bin/sign_update" --account "$account" --verify "$scratch/payload/$asset" "$signature"
+"$scratch/bin/sign_update" "${key_options[@]}" --verify "$scratch/payload/$asset" "$signature"
 cat > "$scratch/payload/appcast.xml" <<XML
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
@@ -54,8 +61,8 @@ cat > "$scratch/payload/appcast.xml" <<XML
   </channel>
 </rss>
 XML
-"$scratch/bin/sign_update" --account "$account" "$scratch/payload/appcast.xml"
-"$scratch/bin/sign_update" --account "$account" --verify "$scratch/payload/appcast.xml"
+"$scratch/bin/sign_update" "${key_options[@]}" "$scratch/payload/appcast.xml"
+"$scratch/bin/sign_update" "${key_options[@]}" --verify "$scratch/payload/appcast.xml"
 mkdir -- "$output"
 mv -- "$scratch/payload/$asset" "$scratch/payload/appcast.xml" "$output/"
 echo "Staged signed files locally. Confirm download of the archive before publishing the feed."

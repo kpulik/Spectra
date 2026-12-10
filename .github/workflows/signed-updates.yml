@@ -1,0 +1,116 @@
+name: Spectra signed updates
+
+'on':
+  push:
+    branches: [main]
+    paths:
+      - 'Sources/**'
+      - 'Resources/**'
+      - 'Package.swift'
+      - 'Scripts/build-app.sh'
+  workflow_dispatch:
+
+concurrency:
+  group: spectra-signed-update
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  candidate:
+    if: github.repository == 'kpulik/Spectra' && github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test and prepare the new version
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          sdk="$(xcrun --sdk macosx --show-sdk-version)"
+          test "${sdk%%.*}" -ge 26
+          python3 Scripts/test-automatic-update.py
+          bash Scripts/test-update-config.sh
+          bash Scripts/test-build-with-updates.sh
+          swift test
+          out="$RUNNER_TEMP/spectra-candidate"
+          mkdir "$out"
+          git fetch --no-tags --depth=1 origin refs/heads/updates:refs/remotes/candidate/updates
+          base="$(git rev-parse refs/remotes/candidate/updates)"
+          git ls-tree --name-only "$base" > "$RUNNER_TEMP/reserved.txt"
+          [[ "$base" =~ ^[0-9a-f]{40}$ ]]
+          curl -q -fLsS --proto '=https' --proto-redir '=https' --max-time 60 \
+            "https://raw.githubusercontent.com/kpulik/Spectra/$base/appcast.xml" \
+            -o "$RUNNER_TEMP/published.xml"
+          python3 Scripts/prepare-automatic-update.py update-channel.conf "$RUNNER_TEMP/published.xml" \
+            "$RUNNER_TEMP/reserved.txt" > "$out/channel.conf"
+          printf '%s\n' "$base" > "$out/updates-base"
+          printf '%s\n' "$GITHUB_SHA" > "$out/source-sha"
+      - name: Build and verify the app
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/spectra-candidate"
+          pin="$RUNNER_TEMP/Sparkle.tar.xz"
+          curl -q -fLsS --proto '=https' --proto-redir '=https' --max-time 90 \
+            https://github.com/sparkle-project/Sparkle/releases/download/2.10.1/Sparkle-2.10.1.tar.xz -o "$pin"
+          SPECTRA_SPARKLE_ARCHIVE="$pin" \
+            SPECTRA_UPDATE_FEED_URL="$(sed -n '1p' "$out/channel.conf")" \
+            SPECTRA_UPDATE_PUBLIC_KEY="$(sed -n '2p' "$out/channel.conf")" \
+            SPECTRA_VERSION="$(sed -n '3p' "$out/channel.conf")" \
+            SPECTRA_BUILD_NUMBER="$(sed -n '4p' "$out/channel.conf")" \
+            bash Scripts/build-app.sh release
+          bash Scripts/test-app-icon.sh build/Spectra.app
+          codesign --verify --deep --strict build/Spectra.app
+          ditto -c -k --sequesterRsrc --keepParent build/Spectra.app "$out/candidate.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: spectra-tested-candidate
+          path: ${{ runner.temp }}/spectra-candidate
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    needs: candidate
+    if: github.repository == 'kpulik/Spectra' && github.ref == 'refs/heads/main' && vars.SPECTRA_AUTO_PUBLISH == 'true'
+    runs-on: macos-26
+    timeout-minutes: 12
+    environment: signed-updates
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: spectra-tested-candidate
+          path: ${{ runner.temp }}/spectra-candidate
+      - name: Sign the tested archive and feed
+        shell: bash
+        env:
+          SPARKLE_EDDSA_SEED: ${{ secrets.SPARKLE_EDDSA_SEED }}
+        run: |
+          set -euo pipefail
+          test -n "${SPARKLE_EDDSA_SEED:-}"
+          umask 077
+          tmp="$(mktemp -d "$RUNNER_TEMP/spectra-signing.XXXXXX")"
+          trap 'rm -rf "$tmp"' EXIT
+          printf '%s' "$SPARKLE_EDDSA_SEED" > "$tmp/seed"
+          unset SPARKLE_EDDSA_SEED
+          bundle="$RUNNER_TEMP/spectra-candidate"
+          test "$(cat "$bundle/source-sha")" = "$GITHUB_SHA"
+          ditto -x -k "$bundle/candidate.zip" "$tmp/app"
+          curl -q -fLsS --proto '=https' --proto-redir '=https' --max-time 90 \
+            https://github.com/sparkle-project/Sparkle/releases/download/2.10.1/Sparkle-2.10.1.tar.xz -o "$tmp/Sparkle.tar.xz"
+          SPECTRA_SIGNING_KEY_FILE="$tmp/seed" bash Scripts/stage-update.sh "$tmp/app/Spectra.app" \
+            "$tmp/Sparkle.tar.xz" https://raw.githubusercontent.com/kpulik/Spectra/refs/heads/updates "$RUNNER_TEMP/spectra-signed"
+      - name: Verify the public asset before advancing the feed
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash Scripts/publish-automatic-update.sh "$RUNNER_TEMP/spectra-candidate" "$RUNNER_TEMP/spectra-signed"
