@@ -70,6 +70,7 @@ echo "assembling $APP..."
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BINARY" "$APP/Contents/MacOS/$APP_NAME"
+cp Resources/Spectra.icns "$APP/Contents/Resources/Spectra.icns"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -78,6 +79,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <dict>
     <key>CFBundleName</key>                     <string>$APP_NAME</string>
     <key>CFBundleDisplayName</key>              <string>$APP_NAME</string>
+    <key>CFBundleIconFile</key>                 <string>Spectra.icns</string>
     <key>CFBundleIdentifier</key>               <string>$BUNDLE_ID</string>
     <key>CFBundleExecutable</key>               <string>$APP_NAME</string>
     <key>CFBundlePackageType</key>              <string>APPL</string>
